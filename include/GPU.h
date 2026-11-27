@@ -1,6 +1,6 @@
 #ifndef GPU_H_
 #define GPU_H_
-
+#include <map>
 #include <string>
 #include <cstddef>
 #include <vector>
@@ -39,6 +39,13 @@ private:
     std::size_t blocksNum;
     std::size_t blockSize;
     std::vector<MemoryBlock*> memory;
+    std::size_t totalReserved;
+    std::map<int, std::size_t> reservations;  
+    std::size_t evictions;
+    std::vector<std::string> modelIds;
+    std::vector<std::vector<std::string>> prefixKeys;
+    std::size_t cacheHits;
+    void deleteBlock(std::size_t slot);
 };
 
 #endif
