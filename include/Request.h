@@ -31,7 +31,6 @@ public:
     int getId() const;
     const Model& getModel() const;
     int getAdmissionCycle() const;
-    virtual ~Request() = default;
 };
 
 class GenerativeRequest: public Request{
