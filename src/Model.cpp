@@ -17,6 +17,27 @@ std::uint64_t Model::mixString(std::uint64_t state, const std::string& text) con
     }
     return state;
 }
+Model::Model(const std::string& id, std::size_t embeddingSize) : modelId(id), embeddingSize(embeddingSize) {}
+
+std::vector<std::string> Model::tokenizer(std::string text) const {
+    std::vector<std::string> cleaned; //vector to hold the cleaned text
+    std::istringstream iss(text); //converts the string into a stream to perform the operation that gets rid of the spaces/tabs
+    std::string word;
+
+    while (iss >> word) //cleans all spaces and tabs, and for each chunk of characters between each one, saves it into the string word
+    {
+        std::string clean; //saves only the letters and digits out of each chunk
+        for (char c : word) {
+            if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+                clean += c;
+            }
+        }
+        if (!clean.empty()) {
+            cleaned.push_back(clean); //converts the string into vector form to return it
+        }
+    }
+    return cleaned;
+}
 
 // Produces reproducible synthetic vectors for the simulation.
 // The constants come from FNV-1a and SplitMix64; these are not real text embeddings.
