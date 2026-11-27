@@ -124,8 +124,39 @@ PrefixMatch GPU::findLongestCachedPrefix(
     std::size_t embeddingSize,
     const std::vector<std::string>& promptTokens) const{
     
+    PrefixMatch result{0, {}};
+    size_t tokensPerBlock = blockSize / embeddingSize;
     
+    // Outer loop: generate prefixes
+    size_t n = tokensPerBlock;
+    std::vector<std::string> prefix;
+    bool found = true;
+    bool foundNextBlock = false;
+    while (found && n <= promptTokens.size()) {
+        prefix = std::vector<std::string>(promptTokens.begin(), 
+        promptTokens.begin() + n);
+        foundNextBlock = false;
+        for (size_t i=0;i<blocksNum && !foundNextBlock;i++){
+            if (memory[i] != nullptr &&  modelIds[i] == modelId &&
+            prefixKeys[i] == prefix) {
+                result.matchedTokens+=tokensPerBlock;
+                result.blockIds.push_back(i);
+                foundNextBlock = true;
+            }
+        }
+        found = foundNextBlock;
+        n += tokensPerBlock;
+    }
 
+    return result;
+}
+
+void GPU::copyMemoryFromOtherGPU(
+    const GPU& other,
+    const std::vector<std::size_t>& blocks){
+    
+    
+    
 
 }
 
