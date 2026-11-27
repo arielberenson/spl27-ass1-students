@@ -5,6 +5,11 @@
 #include <cstddef>
 #include <vector>
 
+class MemoryBlock;
+class Request;
+class GenerativeRequest;
+class EmbeddingRequest;
+
 struct PrefixMatch {
     std::size_t matchedTokens;
     std::vector<std::size_t> blockIds;
