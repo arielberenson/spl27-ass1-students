@@ -1,6 +1,6 @@
 #ifndef GPU_H_
 #define GPU_H_
-
+#include <map>
 #include <string>
 #include <cstddef>
 #include <vector>
@@ -34,11 +34,31 @@ public:
     int readFromBlock(std::size_t blockId, std::size_t offset) const;
     void writeToBlock(std::size_t blockId, std::size_t offset, int value);
     std::size_t getBlockSize() const;
-    PrefixMatch findLongestCachedPrefix(const std::string& modelId, std::size_t embeddingSize,const std::vector<std::string>& promptTokens) const;
+    PrefixMatch findLongestCachedPrefix(const std::string& modelId, std::size_t embeddingSize,
+                                        const std::vector<std::string>& promptTokens) const;
+    std::size_t getBlocksNum() const;
+    std::size_t getBlockSize() const;
+    std::size_t getCacheHits() const;
+    std::size_t getEvictions() const;
+    int getRefCount(std::size_t slot) const;
+    ~GPU();
+
+    GPU(const GPU& other);
+    GPU& operator=(const GPU& other);
+
+    GPU(GPU&& other);
+    GPU& operator=(GPU&& other);
 private:
     std::size_t blocksNum;
     std::size_t blockSize;
     std::vector<MemoryBlock*> memory;
+    std::size_t totalReserved;
+    std::map<int, std::size_t> reservations;  
+    std::size_t evictions;
+    std::vector<std::string> modelIds;
+    std::vector<std::vector<std::string>> prefixKeys;
+    std::size_t cacheHits;
+    void deleteBlock(std::size_t slot);
 };
 
 #endif
