@@ -20,7 +20,7 @@ std::uint64_t Model::mixString(std::uint64_t state, const std::string& text) con
 Model::Model(const std::string& id, std::size_t embeddingSize) : modelId(id), embeddingSize(embeddingSize) {}
 
 std::vector<std::string> Model::tokenizer(std::string text) const {
-    std::vector<std::string> cleaned; //vector to hold the cleaned text
+    std::vector<std::string> tokens; //vector to hold the cleaned text
     std::istringstream iss(text); //converts the string into a stream to perform the operation that gets rid of the spaces/tabs
     std::string word;
 
@@ -33,10 +33,10 @@ std::vector<std::string> Model::tokenizer(std::string text) const {
             }
         }
         if (!clean.empty()) {
-            cleaned.push_back(clean); //converts the string into vector form to return it
+            tokens.push_back(clean); //converts the string into vector form to return it
         }
     }
-    return cleaned;
+    return tokens;
 }
 
 // Produces reproducible synthetic vectors for the simulation.

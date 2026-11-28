@@ -20,6 +20,8 @@ class ShortestJobPolicy : public SchedulingPolicy {
             SchedulingPolicy* clone() const override;
 };
 class LongestPrefixPolicy : public SchedulingPolicy {
+    private:
+            std::size_t getMaxCachedTokens(const Request* req, const std::vector<GPU>& gpus) const;
     public:
             std::vector<int> choose(const std::vector<const Request*>& eligible, const std::vector<GPU>& gpus) const override;
             SchedulingPolicy* clone() const override;

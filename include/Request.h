@@ -31,18 +31,25 @@ public:
     int getId() const;
     const Model& getModel() const;
     int getAdmissionCycle() const;
+    virtual ~Request() = default; //to make sure the destructor chosen is the one of the derived class, not the base class
 };
 
 class GenerativeRequest: public Request{
 private:
     std::string scriptedOutput;
     std::size_t maxOutputTokens;
+    std::vector<std::string> outputTokens; // tokenized scriptedOutput, capped at maxOutputTokens
+    std::size_t maxOutputTokens;
+    std::size_t tokenIndex;            // tracks progress across (tokens + outputTokens)
 public:
     GenerativeRequest(int id, const Model& model, int admissionCycle, std::string prompt, std::string scriptedOutput,
     std::size_t maxOutputTokens);
 };
 
 class EmbeddingRequest: public Request{
+private:
+    std::vector<int> finalEmbedding;
+    int tokenIndex;
 public:
     EmbeddingRequest(int id, const Model& model, int admissionCycle, std::string prompt);
 };

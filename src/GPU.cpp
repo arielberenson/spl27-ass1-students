@@ -21,6 +21,10 @@ void GPU::writeToBlock(std::size_t blockId, std::size_t offset, int value){
     memory[blockId]->writeToBlock(offset, value);
 }
 
+std::size_t GPU::getBlockSize() const {
+    return blockSize;
+}
+
 void GPU::acquire(std::size_t slot){
-    memory
+    //memory
 }
