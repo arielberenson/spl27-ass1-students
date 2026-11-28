@@ -47,7 +47,9 @@ private:
     std::vector<Request*> nonSubmittedRequests;
     std::vector<Request*> waitingRequests;
     std::vector<Request*> activeRequests;
+    std::vector<std::size_t> activeGpuIds;
     SchedulingPolicy* policy;
+    Model* findModel(const std::string& modelId) const;
 public:
     Server(std::string configPath);
     bool step();

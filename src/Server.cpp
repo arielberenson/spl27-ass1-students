@@ -8,22 +8,31 @@
 using namespace std;
 using json = nlohmann::json;
 
-Server::Server(string configpath) : waitingRequests(), activeRequests(), nonSubmittedRequests(), currCycle(0) {
+Server::Server(string configpath)
+    : currCycle(0),
+      gpus(),
+      models(),
+      nonSubmittedRequests(),
+      waitingRequests(),
+      activeRequests(),
+      activeGpuIds(),
+      policy(nullptr) {
+
     Config config = readConfig(configpath);
 
     if (config.policy == "arrivalOrder")
-        config = new ArrivalOrderPolicy();
+        policy = new ArrivalOrderPolicy();
     else if (config.policy == "shortestJob")
-        config = new ShortestJobPolicy();
+        policy = new ShortestJobPolicy();
     else
-        config = new LongestPrefixPolicy();
+        policy = new LongestPrefixPolicy();
 
     for (const auto& gpuc : config.gpus){
         GPU gpu{
             gpuc.memoryBytes/config.blockSize,
             config.blockSize 
         };
-        gpus.push_back(gpu);
+        gpus.push_back(std::move(gpu));
     }
     for (const auto& modelc : config.models){
         Model* model = new Model{
@@ -31,13 +40,25 @@ Server::Server(string configpath) : waitingRequests(), activeRequests(), nonSubm
         };
         models.push_back(model);
     }
-    for (RequestConfig requestc : config.requests){
-        Request* request = new Request{
-            requestc.id, 
-            //model,
-            requestc.admissionCycle,
-            requestc.prompt
-        };
+    for (const RequestConfig& requestc : config.requests) {
+        Model* model = findModel(requestc.modelId);
+        Request* request = nullptr;
+        if (requestc.type == RequestType::Generative){
+            request = new GenerativeRequest(
+                requestc.id,
+                *model,
+                requestc.admissionCycle,
+                requestc.prompt,
+                requestc.scriptedOutput
+            );
+        } else {
+            request = new EmbeddingRequest(
+                requestc.id,
+                *model,
+                requestc.admissionCycle,
+                requestc.prompt
+            );
+        }
         nonSubmittedRequests.push_back(request);
     }
 }
@@ -47,18 +68,14 @@ void Server::serve(){
         //pring summary line
 }
 
-bool Server::step(){
-    for (Request* request : nonSubmittedRequests){
-        if (request->getAdmissionCycle() == currCycle)
-            waitingRequests.push_back(request);
+bool Server::step() {
+    if (nonSubmittedRequests.empty() &&
+        waitingRequests.empty() &&
+        activeRequests.empty()) {
+        return false;
     }
-    vector<const Request*> eligible(waitingRequests.begin(), waitingRequests.end());
-    vector<int> order = policy->choose(eligible, gpus);
-    for (int i=0; i<waitingRequests.size(); i++){
-        bool admitted = admitRequest(waitingRequests[i]);
-        
-    }
-    
+
+    // Process current cycle
 }
 bool Server::admitRequest(Request* request){
     
@@ -125,4 +142,13 @@ Config Server::readConfig(string configPath) const{
     string policy = config["scheduling_policy"].get<string>();
 
     return Config{blockSize, gpuConfigs, modelConfigs, requestConfigs, policy};
+}
+
+Model* Server::findModel(const std::string& modelId) const {
+    for (Model* model : models) {
+        if (model->getId() == modelId)
+            return model;
+    }
+
+    throw std::invalid_argument("Model not found");
 }

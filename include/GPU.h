@@ -35,6 +35,18 @@ public:
     void writeToBlock(std::size_t blockId, std::size_t offset, int value);
     PrefixMatch findLongestCachedPrefix(const std::string& modelId, std::size_t embeddingSize,
                                         const std::vector<std::string>& promptTokens) const;
+    std::size_t getBlocksNum() const;
+    std::size_t getBlockSize() const;
+    std::size_t getCacheHits() const;
+    std::size_t getEvictions() const;
+    int getRefCount(std::size_t slot) const;
+    ~GPU();
+
+    GPU(const GPU& other);
+    GPU& operator=(const GPU& other);
+
+    GPU(GPU&& other);
+    GPU& operator=(GPU&& other);
 private:
     std::size_t blocksNum;
     std::size_t blockSize;
