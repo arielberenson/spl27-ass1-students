@@ -127,5 +127,3 @@ void GenerativeRequest::act(GPU& gpu) {
         gpu.assignPrefixToBlock(slot, prefix, model.getId());
     }
 }
-
-GenerativeRequest::~GenerativeRequest() = default;
