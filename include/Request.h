@@ -22,7 +22,6 @@ public:
     virtual std::vector<std::string> getCacheableTokens() const=0;
     virtual void allocateOneBlock(GPU& gpu, std::size_t slot) const = 0;
     virtual Request* clone(const Model& model) const = 0;
-    void deallocateMemory(GPU& gpu);
     virtual void act(GPU& gpu)=0;
     virtual bool finished() const=0;
     virtual void reserveMemory(GPU& gpu) = 0;
@@ -31,6 +30,7 @@ public:
     int getId() const;
     const Model& getModel() const;
     int getAdmissionCycle() const;
+    void deallocateMemory(GPU& gpu);
     virtual ~Request() = default; //to make sure the destructor chosen is the one of the derived class, not the base class
 };
 
@@ -44,6 +44,17 @@ private:
 public:
     GenerativeRequest(int id, const Model& model, int admissionCycle, std::string prompt, std::string scriptedOutput,
     std::size_t maxOutputTokens);
+    override std::size_t getNeededMemory(const GPU& gpu) const;
+    override std::size_t getMaxNeededMemory() const;
+    override std::vector<std::string> getCacheableTokens() const;
+    override void allocateOneBlock(GPU& gpu, std::size_t slot) const;
+    override Request* clone(const Model& model) const;
+    override void act(GPU& gpu);
+    override bool finished() const;
+    override void reserveMemory(GPU& gpu);
+    override std::string getOutput() const;
+    override std::size_t getNeedToUnreserve() const;
+    override ~GenerativeRequest() = default;
 };
 
 class EmbeddingRequest: public Request{
@@ -52,6 +63,17 @@ private:
     int tokenIndex;
 public:
     EmbeddingRequest(int id, const Model& model, int admissionCycle, std::string prompt);
+    override std::size_t getNeededMemory(const GPU& gpu) const;
+    override std::size_t getMaxNeededMemory() const;
+    override std::vector<std::string> getCacheableTokens() const;
+    override void allocateOneBlock(GPU& gpu, std::size_t slot) const;
+    override Request* clone(const Model& model) const;
+    override void act(GPU& gpu);
+    override bool finished() const;
+    override void reserveMemory(GPU& gpu);
+    override std::string getOutput() const;
+    override std::size_t getNeedToUnreserve() const;
+    override ~EmbeddingRequest() = default;
 };
 
 #endif

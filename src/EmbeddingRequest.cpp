@@ -101,5 +101,3 @@ void EmbeddingRequest::act(GPU& gpu) {
         }
     }
 }
-
-EnbeddingRequest::~EmbeddingRequest() = default;
