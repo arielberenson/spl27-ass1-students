@@ -50,11 +50,15 @@ private:
     std::vector<std::size_t> activeGpuIds;
     SchedulingPolicy* policy;
     Model* findModel(const std::string& modelId) const;
+    bool canEverFit(const Request *request) const;
 public:
     Server(std::string configPath);
+    ~Server();
+    Server(const Server& other);
     bool step();
     bool admitRequest(Request *request);
     void serve();
+
 };
 
 #endif

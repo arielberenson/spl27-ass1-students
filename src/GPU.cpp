@@ -128,6 +128,11 @@ std::size_t GPU::availableSlots() const {
     return blocksNum - activeBlocks - totalReserved;
 }
 
+bool GPU::isIdle(std::size_t slot) const {
+    return memory[slot] != nullptr &&
+           memory[slot]->getRefCount() == 0;
+}
+
 void GPU::reserve(std::size_t n, const Request& request){
     reservations[request.getId()] += n;
     totalReserved+=n;

@@ -4,6 +4,7 @@
 #include "Server.h"
 #include "SchedulingPolicy.h"
 #include "Model.h"
+#include <iostream>
 
 using namespace std;
 using json = nlohmann::json;
@@ -49,7 +50,8 @@ Server::Server(string configpath)
                 *model,
                 requestc.admissionCycle,
                 requestc.prompt,
-                requestc.scriptedOutput
+                requestc.scriptedOutput,
+                requestc.maxOutputTokens
             );
         } else {
             request = new EmbeddingRequest(
@@ -63,9 +65,54 @@ Server::Server(string configpath)
     }
 }
 
-void Server::serve(){
-    if (!step())
-        //pring summary line
+Server::~Server() {
+    for (Request* r : nonSubmittedRequests)
+        delete r;
+    for (Request* r : waitingRequests)
+        delete r;
+    for (Request* r : activeRequests)
+        delete r;
+    for (Model* m : models)
+        delete m;
+    delete policy;
+}
+
+Server::Server(const Server& other)
+    : currCycle(other.currCycle),
+      gpus(other.gpus),
+      models(),
+      nonSubmittedRequests(),
+      waitingRequests(),
+      activeRequests(),
+      activeGpuIds(other.activeGpuIds),
+      policy(nullptr) {
+    
+    for (Model* m : other.models)
+        models.push_back(new Model(*m));
+    for (Request* r : other.nonSubmittedRequests) {
+        Model* copiedModel = findModel(r->getModel().getId());
+        nonSubmittedRequests.push_back(r->clone(*copiedModel));
+    }
+
+    // Clone requests
+
+    // Clone policy
+}
+
+void Server::serve() {
+    while (step()) {
+    }
+
+    size_t totalCacheHits = 0;
+    size_t totalEvictions = 0;
+
+    for (const GPU& gpu : gpus) {
+        totalCacheHits += gpu.getCacheHits();
+        totalEvictions += gpu.getEvictions();
+    }
+
+    cout << "summary: cycles=" << currCycle << " cache_hits="
+    << totalCacheHits << " evictions=" << totalEvictions << endl;
 }
 
 bool Server::step() {
@@ -75,24 +122,151 @@ bool Server::step() {
         return false;
     }
 
-    // Process current cycle
-}
-bool Server::admitRequest(Request* request){
-    
-    std::vector<PrefixMatch> gpuPrefixes;
-    for (size_t i=0; i<gpus.size();i++){
-        //check if there are enough slots, need for new blocks and idle
-        if (gpus[i].availableSlots() >= request->getBlocksForMemory(request->getNeededMemory(gpus[i])
-        + gpus[i].)
-        //if there are then push back the longest cache prefix for each gpu
-            gpuPrefixes.push_back(gpus[i].findLongestCachedPrefix(
-                request->getModel().getId()
-                std::size_t embeddingSize,
-                request->getCacheableTokens()
-            ));
+    size_t i = 0;
+
+    while (i < nonSubmittedRequests.size()) {
+        
+        Request* request = nonSubmittedRequests[i];
+
+        
+        if (request->getAdmissionCycle() == currCycle) {
+            if (canEverFit(request)) {
+                waitingRequests.push_back(request);
+            } else {
+                cout << "rejected " << request->getId()
+                << " cycle=" << currCycle << endl;
+                delete request;
+            }
+            nonSubmittedRequests.erase(
+                nonSubmittedRequests.begin() + i
+            );
+        }
+        else {
+            i++;
+        }
     }
-    //sort the gpus by their longest cached prefix
-    std::sort()
+    vector<const Request*> eligible(
+        waitingRequests.begin(),
+        waitingRequests.end()
+    );
+
+    vector<int> order = policy->choose(eligible, gpus);
+    vector<bool> toAdmit(waitingRequests.size(), false);
+    for (int index : order) {
+        Request* req = waitingRequests[index];
+        if(admitRequest(req))
+            toAdmit[index] = true;
+    }
+    for (size_t i = waitingRequests.size(); i > 0; --i) {
+        if (toAdmit[i - 1]) {
+            waitingRequests.erase(waitingRequests.begin() + (i - 1));
+        }
+    }
+
+    size_t j = 0;
+
+    while (j < activeRequests.size()) {
+        Request* request = activeRequests[j];
+        GPU& gpu = gpus[activeGpuIds[j]];
+
+        request->act(gpu);
+
+        if (request->finished()) {
+            // Print output
+            cout << "finished " << request->getId() << " cycle=" 
+            << currCycle << " gpu=" << activeGpuIds[j] << ": " << 
+            request->getOutput() << endl;
+            request->deallocateMemory(gpu);
+            delete request;
+            activeRequests.erase(activeRequests.begin() + j);
+            activeGpuIds.erase(activeGpuIds.begin() + j);
+        }
+        else {
+            j++;
+        }
+    }
+
+    currCycle++;
+    return true;
+}
+
+bool Server::admitRequest(Request* request) {
+
+    int chosenGpuId = -1;
+    size_t chosenPrefixLength = 0;
+    size_t chosenNeededBlocks = 0;
+    int bestGpuPrefixLengthId = -1;
+    size_t bestPrefixLength = 0;
+    vector<size_t> bestPrefixBlocks;
+
+    for (size_t i = 0; i < gpus.size(); i++) {
+        GPU& gpu = gpus[i];
+
+        size_t newBlocks = gpu.getBlocksForMemory(
+            request->getNeededMemory(gpu)
+        );
+
+        PrefixMatch prefix = gpu.findLongestCachedPrefix(
+            request->getModel().getId(),
+            request->getModel().getEmbeddingSize(),
+            request->getCacheableTokens()
+        );
+        
+        size_t idleBlocks = 0;
+
+        for (size_t slot : prefix.blockIds) {
+            if (gpu.isIdle(slot))
+                idleBlocks++;
+        }
+        size_t neededBlocks = newBlocks + idleBlocks;
+
+        size_t prefixLength = prefix.blockIds.size();
+
+        if (prefixLength > bestPrefixLength){
+            bestGpuPrefixLengthId = i;
+            bestPrefixLength = prefixLength;
+            bestPrefixBlocks = prefix.blockIds;
+        }
+
+        if (neededBlocks > gpu.availableSlots())
+            continue;
+
+        if (chosenGpuId == -1 ||
+            prefixLength > chosenPrefixLength ||
+            (prefixLength == chosenPrefixLength && neededBlocks < chosenNeededBlocks)) {
+
+            chosenGpuId = i;
+            chosenPrefixLength = prefixLength;
+            chosenNeededBlocks = neededBlocks;
+        }
+
+    }
+    if (chosenGpuId == -1)
+        return false;
+
+    if (bestPrefixLength > chosenPrefixLength) {
+        gpus[chosenGpuId].copyMemoryFromOtherGPU(
+            gpus[bestGpuPrefixLengthId],
+            bestPrefixBlocks);
+    }
+    request->reserveMemory(gpus[chosenGpuId]);
+    activeRequests.push_back(request);
+    activeGpuIds.push_back(chosenGpuId);
+    return true;
+}
+
+bool Server::canEverFit(const Request* request) const {
+    for (const GPU& gpu : gpus) {
+        size_t needed = gpu.getBlocksForMemory(
+            request->getMaxNeededMemory()
+        );
+
+        if (needed <= gpu.getBlocksNum()) {
+            return true;
+        }
+    }
+
+    return false;
 }
 Config Server::readConfig(string configPath) const{
     std::ifstream input(configPath);

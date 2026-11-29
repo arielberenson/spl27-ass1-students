@@ -36,6 +36,7 @@ public:
     std::size_t getBlockSize() const;
     PrefixMatch findLongestCachedPrefix(const std::string& modelId, std::size_t embeddingSize,
                                         const std::vector<std::string>& promptTokens) const;
+    bool isIdle(std::size_t slot) const;
     std::size_t getBlocksNum() const;
     std::size_t getBlockSize() const;
     std::size_t getCacheHits() const;
