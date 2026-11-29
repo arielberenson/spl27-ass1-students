@@ -290,7 +290,7 @@ void GPU::copyMemoryFromOtherGPU(
             prefixKeys[toAllocate] = other.prefixKeys[slot];
             protectedSlots[toAllocate] = true;
         }
-        else (toAllocate == blocksNum) {
+        else {
             throw std::logic_error("No available slot for copying");
         }
     }
@@ -298,10 +298,6 @@ void GPU::copyMemoryFromOtherGPU(
 
 std::size_t GPU::getBlocksNum() const{
     return blocksNum;
-};
-
-std::size_t GPU::getBlockSize() const{
-    return blockSize;
 };
 
 std::size_t GPU::getCacheHits() const{

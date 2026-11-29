@@ -3,7 +3,7 @@
 #include "GPU.h"
 
 EmbeddingRequest::EmbeddingRequest(int id, const Model& model, int admissionCycle, std::string prompt)
-    : Request(id, model, admissionCycle, prompt), tokenIndex(0), finalEmbedding() {}
+    : Request(id, model, admissionCycle, prompt), finalEmbedding(), tokenIndex(0) {}
 
 std::size_t EmbeddingRequest::getNeededMemory(const GPU& gpu) const{
     return 2 * model.getEmbeddingSize();

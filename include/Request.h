@@ -37,43 +37,42 @@ public:
 class GenerativeRequest: public Request{
 private:
     std::string scriptedOutput;
-    std::size_t maxOutputTokens;
     std::vector<std::string> outputTokens; // tokenized scriptedOutput, capped at maxOutputTokens
-    std::size_t maxOutputTokens;
-    std::size_t tokenIndex;            // tracks progress across (tokens + outputTokens)
+    std::size_t tokenIndex;      
+    std::size_t maxOutputTokens;    
 public:
     GenerativeRequest(int id, const Model& model, int admissionCycle, std::string prompt, std::string scriptedOutput,
     std::size_t maxOutputTokens);
-    override std::size_t getNeededMemory(const GPU& gpu) const;
-    override std::size_t getMaxNeededMemory() const;
-    override std::vector<std::string> getCacheableTokens() const;
-    override void allocateOneBlock(GPU& gpu, std::size_t slot) const;
-    override Request* clone(const Model& model) const;
-    override void act(GPU& gpu);
-    override bool finished() const;
-    override void reserveMemory(GPU& gpu);
-    override std::string getOutput() const;
-    override std::size_t getNeedToUnreserve() const;
-    override ~GenerativeRequest() = default;
+    std::size_t getNeededMemory(const GPU& gpu) const override;
+    std::size_t getMaxNeededMemory() const override;
+    std::vector<std::string> getCacheableTokens() const override;
+    void allocateOneBlock(GPU& gpu, std::size_t slot) const override;
+    Request* clone(const Model& model) const override;
+    void act(GPU& gpu) override;
+    bool finished() const override;
+    void reserveMemory(GPU& gpu) override;
+    std::string getOutput() const override;
+    std::size_t getNeedToUnreserve() const override;
+    ~GenerativeRequest() override = default;
 };
 
 class EmbeddingRequest: public Request{
 private:
     std::vector<int> finalEmbedding;
-    int tokenIndex;
+    std::size_t tokenIndex;
 public:
     EmbeddingRequest(int id, const Model& model, int admissionCycle, std::string prompt);
-    override std::size_t getNeededMemory(const GPU& gpu) const;
-    override std::size_t getMaxNeededMemory() const;
-    override std::vector<std::string> getCacheableTokens() const;
-    override void allocateOneBlock(GPU& gpu, std::size_t slot) const;
-    override Request* clone(const Model& model) const;
-    override void act(GPU& gpu);
-    override bool finished() const;
-    override void reserveMemory(GPU& gpu);
-    override std::string getOutput() const;
-    override std::size_t getNeedToUnreserve() const;
-    override ~EmbeddingRequest() = default;
+    std::size_t getNeededMemory(const GPU& gpu) const override;
+    std::size_t getMaxNeededMemory() const override;
+    std::vector<std::string> getCacheableTokens() const override;
+    void allocateOneBlock(GPU& gpu, std::size_t slot) const override;
+    Request* clone(const Model& model) const override;
+    void act(GPU& gpu) override;
+    bool finished() const override;
+    void reserveMemory(GPU& gpu) override;
+    std::string getOutput() const override;
+    std::size_t getNeedToUnreserve() const override;
+    ~EmbeddingRequest() override = default;
 };
 
 #endif

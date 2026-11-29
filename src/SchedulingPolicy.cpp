@@ -2,6 +2,9 @@
 #include <vector>
 #include <Request.h>
 #include <algorithm>
+#include "Request.h"
+#include "GPU.h"
+#include "Model.h"
 
 std::vector<int> ArrivalOrderPolicy::choose(const std::vector<const Request*>& eligible, const std::vector<GPU>& gpus) const{
     std::vector<int> indices;
@@ -84,7 +87,10 @@ SchedulingPolicy* LongestPrefixPolicy::clone() const {
     return new LongestPrefixPolicy(*this);
 }
 
-std::vector<int> ShortestJobPolicy::choose(const std::vector<const Request*>& eligible, const std::vector<GPU>& gpus) const{
+std::vector<int> ShortestJobPolicy::choose(
+    const std::vector<const Request*>& eligible,
+    const std::vector<GPU>& gpus
+) const {
     std::vector<int> indices;
 
     for (std::size_t i = 0; i < eligible.size(); i++) {
@@ -92,13 +98,23 @@ std::vector<int> ShortestJobPolicy::choose(const std::vector<const Request*>& el
     }
 
     std::sort(indices.begin(), indices.end(),
-        [&eligible](int a, int b) {
+        [&eligible, &gpus](int a, int b) {
 
-            std::size_t blocksA = gpus[0].getBlocksForMemory(reqA->getMaxNeededMemory());
-            std::size_t blocksB = gpus[0].getBlocksForMemory(reqB->getMaxNeededMemory());
+            const Request* reqA = eligible[a];
+            const Request* reqB = eligible[b];
+
+            std::size_t blocksA = gpus[0].getBlocksForMemory(
+                reqA->getMaxNeededMemory()
+            );
+
+            std::size_t blocksB = gpus[0].getBlocksForMemory(
+                reqB->getMaxNeededMemory()
+            );
+
             if (blocksA != blocksB) {
                 return blocksA < blocksB;
             }
+
             return reqA->getId() < reqB->getId();
         }
     );

@@ -33,7 +33,6 @@ public:
     void assignPrefixToBlock(std::size_t block, const std::vector<std::string>& prefixTokens, const std::string& modelId);
     int readFromBlock(std::size_t blockId, std::size_t offset) const;
     void writeToBlock(std::size_t blockId, std::size_t offset, int value);
-    std::size_t getBlockSize() const;
     PrefixMatch findLongestCachedPrefix(const std::string& modelId, std::size_t embeddingSize,
                                         const std::vector<std::string>& promptTokens) const;
     bool isIdle(std::size_t slot) const;
