@@ -31,13 +31,13 @@ public:
     const Model& getModel() const;
     int getAdmissionCycle() const;
     void deallocateMemory(GPU& gpu);
-    virtual ~Request() = default; //to make sure the destructor chosen is the one of the derived class, not the base class
+    virtual ~Request() = default; 
 };
 
 class GenerativeRequest: public Request{
 private:
     std::string scriptedOutput;
-    std::vector<std::string> outputTokens; // tokenized scriptedOutput, capped at maxOutputTokens
+    std::vector<std::string> outputTokens; 
     std::size_t tokenIndex;      
     std::size_t maxOutputTokens;    
 public:

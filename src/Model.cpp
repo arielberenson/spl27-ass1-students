@@ -22,20 +22,20 @@ std::uint64_t Model::mixString(std::uint64_t state, const std::string& text) con
 Model::Model(const std::string& id, std::size_t embeddingSize) : modelId(id), embeddingSize(embeddingSize) {}
 
 std::vector<std::string> Model::tokenizer(std::string text) const {
-    std::vector<std::string> tokens; //vector to hold the cleaned text
-    std::istringstream iss(text); //converts the string into a stream to perform the operation that gets rid of the spaces/tabs
+    std::vector<std::string> tokens; 
+    std::istringstream iss(text); 
     std::string word;
 
-    while (iss >> word) //cleans all spaces and tabs, and for each chunk of characters between each one, saves it into the string word
+    while (iss >> word) 
     {
-        std::string clean; //saves only the letters and digits out of each chunk
+        std::string clean; 
         for (char c : word) {
             if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
                 clean += c;
             }
         }
         if (!clean.empty()) {
-            tokens.push_back(clean); //converts the string into vector form to return it
+            tokens.push_back(clean);
         }
     }
     return tokens;
@@ -49,11 +49,10 @@ std::size_t Model::getEmbeddingSize() const {
     return embeddingSize;
 }
 
-// Produces reproducible synthetic vectors for the simulation.
-// The constants come from FNV-1a and SplitMix64; these are not real text embeddings.
+
 void Model::generateTokenEmbedding(const std::vector<std::string>& tokens, GPU& gpu, size_t slot,
 size_t offset) const {
-    // The tokens are hashed joined by single spaces (a token never contains a space).
+    
     std::string token;
     for (std::size_t i = 0; i < tokens.size(); ++i) {
         if (i > 0) {
@@ -61,14 +60,12 @@ size_t offset) const {
         }
         token += tokens[i];
     }
-    // Length-prefix both fields before hashing their bytes with FNV-1a.
+
     std::uint64_t state = 14695981039346656037ULL;
 
     state = mixString(state, modelId);
     state = mixString(state, token);
 
-
-    // Generate one deterministic value per dimension.
     for (std::size_t i = 0; i < embeddingSize; ++i) {
         state += 0x9E3779B97F4A7C15ULL;
         std::uint64_t value = state;

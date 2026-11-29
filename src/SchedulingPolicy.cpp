@@ -37,7 +37,7 @@ SchedulingPolicy* ArrivalOrderPolicy::clone() const {
 std::size_t LongestPrefixPolicy::getMaxCachedTokens(const Request* req, const std::vector<GPU>& gpus) const {
     std::vector<std::string> cacheable = req->getCacheableTokens();
     if (cacheable.empty()) {
-        return 0; //embedding requests have no cacheable tokens, so they will always return 0
+        return 0; 
     }
 
     std::size_t maxH = 0;
@@ -47,7 +47,7 @@ std::size_t LongestPrefixPolicy::getMaxCachedTokens(const Request* req, const st
             req->getModel().getEmbeddingSize(),
             cacheable
         );
-        // ודא ב-GPU.h מה שם השדה המדויק של מספר המילים בתוך PrefixMatch
+
         if (match.matchedTokens > maxH) {
             maxH = match.matchedTokens;
         }

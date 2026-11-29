@@ -27,7 +27,7 @@ std::size_t GenerativeRequest::getNeededMemory(const GPU& gpu) const{
         model.getEmbeddingSize(),
         tokens
     );
-    std::size_t h = match.matchedTokens; // check exact field name on PrefixMatch in GPU.h
+    std::size_t h = match.matchedTokens;
     return (maxOutputTokens + tokens.size() - h) * model.getEmbeddingSize();
 }
 
@@ -73,24 +73,24 @@ std::size_t GenerativeRequest::getNeedToUnreserve() const{
     return reservedBlocks; 
 }
 
-//void GenerativeRequest::reserveMemory(GPU& gpu){}
+
 
 void GenerativeRequest::reserveMemory(GPU& gpu) {
-    // 1. Find any full cached prefix blocks already on this GPU
+    
     PrefixMatch match = gpu.findLongestCachedPrefix(
         model.getId(),
         model.getEmbeddingSize(),
         tokens
     );
 
-    // 2. Acquire each cached block, record its slot, and skip its tokens
+    
     for (std::size_t slot : match.blockIds) {
         gpu.acquire(slot);
         memoryBlocks.push_back(slot);
     }
-    tokenIndex = match.matchedTokens; // verify exact token count field name in PrefixMatch
+    tokenIndex = match.matchedTokens; 
 
-    // 3. Reserve blocks for the remaining uncached prompt tokens + maxOutputTokens
+    
     std::size_t blocksToReserve = gpu.getBlocksForMemory(getNeededMemory(gpu));
     gpu.reserve(blocksToReserve, *this);
     reservedBlocks = blocksToReserve;
@@ -102,18 +102,17 @@ void GenerativeRequest::act(GPU& gpu) {
     }
 
     std::size_t e = model.getEmbeddingSize();
-    std::size_t blockSize = gpu.getBlockSize(); // verify exact getter name in GPU.h
+    std::size_t blockSize = gpu.getBlockSize(); 
     std::size_t tokensPerBlock = blockSize / e;
 
-    // 1. Allocate a new block from our reservation if the current token starts a new block
+    
     std::size_t blockIdx = tokenIndex / tokensPerBlock;
     if (blockIdx >= memoryBlocks.size()) {
         std::size_t newSlot = gpu.allocateBlock(*this);
         memoryBlocks.push_back(newSlot);
-        reservedBlocks--; // keeps remaining reservation count in sync with GPU
+        reservedBlocks--; 
     }
 
-    // 2. Build the full sequence prefix [0 .. nextTokenIndex] (prompt tokens, then output tokens)
     std::vector<std::string> prefix;
     prefix.reserve(tokenIndex + 1);
     for (std::size_t i = 0; i <= tokenIndex; ++i) {
@@ -124,14 +123,14 @@ void GenerativeRequest::act(GPU& gpu) {
         }
     }
 
-    // 3. Compute the KV vector for the current token and write it into the block
+    
     std::size_t slot = memoryBlocks[blockIdx];
     std::size_t offset = (tokenIndex % tokensPerBlock) * e;
     model.generateTokenEmbedding(prefix, gpu, slot, offset);
 
     tokenIndex++;
 
-    // 4. If this token just filled the block completely, register its prefix key in the cache
+    
     if (tokenIndex % tokensPerBlock == 0) {
         gpu.assignPrefixToBlock(slot, prefix, model.getId());
     }
