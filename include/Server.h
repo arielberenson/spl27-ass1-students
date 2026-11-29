@@ -55,6 +55,9 @@ public:
     Server(std::string configPath);
     ~Server();
     Server(const Server& other);
+    Server& operator=(const Server& other);
+    Server(Server&& other);
+    Server& operator=(Server&& other);
     bool step();
     bool admitRequest(Request *request);
     void serve();

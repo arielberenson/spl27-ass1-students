@@ -90,15 +90,84 @@ Server::Server(const Server& other)
     for (Model* m : other.models)
         models.push_back(new Model(*m));
     for (Request* r : other.nonSubmittedRequests) {
-        Model* copiedModel = findModel(r->getModel().getId());
-        nonSubmittedRequests.push_back(r->clone(*copiedModel));
+        string modelId = r->getModel().getId();
+        Request* copiedRequest = r->clone(*findModel(modelId));
+        nonSubmittedRequests.push_back(copiedRequest);
+    }
+        for (Request* r : other.waitingRequests) {
+        string modelId = r->getModel().getId();
+        Request* copiedRequest = r->clone(*findModel(modelId));
+        waitingRequests.push_back(copiedRequest);
+    }
+        for (Request* r : other.activeRequests) {
+        string modelId = r->getModel().getId();
+        Request* copiedRequest = r->clone(*findModel(modelId));
+        activeRequests.push_back(copiedRequest);
+    }
+    if (other.policy != nullptr)
+        policy = other.policy->clone();
+}
+Server& Server::operator=(const Server& other) {
+    if (this != &other) {
+        Server temp(other);
+        *this = std::move(temp);
     }
 
-    // Clone requests
-
-    // Clone policy
+    return *this;
 }
+Server::Server(Server&& other)
+    : currCycle(other.currCycle),
+      gpus(std::move(other.gpus)),
+      models(std::move(other.models)),
+      nonSubmittedRequests(std::move(other.nonSubmittedRequests)),
+      waitingRequests(std::move(other.waitingRequests)),
+      activeRequests(std::move(other.activeRequests)),
+      activeGpuIds(std::move(other.activeGpuIds)),
+      policy(other.policy) {
 
+    other.currCycle = 0;
+    other.policy = nullptr;
+
+    other.gpus.clear();
+    other.models.clear();
+    other.nonSubmittedRequests.clear();
+    other.waitingRequests.clear();
+    other.activeRequests.clear();
+    other.activeGpuIds.clear();
+}
+Server& Server::operator=(Server&& other){
+    if (this != &other) {
+        for (Request* r : nonSubmittedRequests)
+            delete r;
+        for (Request* r : waitingRequests)
+            delete r;
+        for (Request* r : activeRequests)
+            delete r;
+        for (Model* m : models)
+            delete m;
+
+        delete policy;
+        currCycle = other.currCycle;
+        gpus = std::move(other.gpus);
+        models = std::move(other.models);
+        nonSubmittedRequests = std::move(other.nonSubmittedRequests);
+        waitingRequests = std::move(other.waitingRequests);
+        activeRequests = std::move(other.activeRequests);
+        activeGpuIds = std::move(other.activeGpuIds);
+        policy = other.policy;
+
+        other.currCycle = 0;
+        other.policy = nullptr;
+        other.gpus.clear();
+        other.models.clear();
+        other.nonSubmittedRequests.clear();
+        other.waitingRequests.clear();
+        other.activeRequests.clear();
+        other.activeGpuIds.clear();
+    }
+
+    return *this;
+}
 void Server::serve() {
     while (step()) {
     }
