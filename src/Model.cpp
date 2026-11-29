@@ -39,6 +39,14 @@ std::vector<std::string> Model::tokenizer(std::string text) const {
     return tokens;
 }
 
+std::string Model::getId() const {
+    return modelId;
+}
+
+std::size_t Model::getEmbeddingSize() const {
+    return embeddingSize;
+}
+
 // Produces reproducible synthetic vectors for the simulation.
 // The constants come from FNV-1a and SplitMix64; these are not real text embeddings.
 void Model::generateTokenEmbedding(const std::vector<std::string>& tokens, GPU& gpu, size_t slot,
@@ -56,7 +64,6 @@ size_t offset) const {
 
     state = mixString(state, modelId);
     state = mixString(state, token);
-
 
 
     // Generate one deterministic value per dimension.
